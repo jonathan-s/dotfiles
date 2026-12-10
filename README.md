@@ -61,8 +61,8 @@ assumes Homebrew and a complete host file:
 
 ```bash
 sudo bash ubuntu/apt/packages.sh        # daemons, system units, login shell, desktop
-cp ubuntu/hosts/host.example.sh ubuntu/hosts/host.sh
-$EDITOR ubuntu/hosts/$(hostname -s).sh  # see Host values
+cp .env.example .env                    # see Host values
+$EDITOR .env
 sudo bash ubuntu/setup/bootstrap.sh     # packages, then ./install, then hostname/sshd/keyboard
 ```
 
@@ -119,12 +119,13 @@ needs neither: `git-delta` is installed on both machines and both use the same i
 Nothing in this repo may contain an address, an account name, or a way into my network — it is
 public, and a script that describes how to reach this LAN is worse than no script.
 
-The values live in one gitignored file per machine, and every script reads them from there:
+The values live in one gitignored file at the repo root, and every script reads them from
+there:
 
 ```text
-ubuntu/hosts/host.example.sh   tracked; the contract, placeholders only
-ubuntu/hosts/host.sh           local, gitignored, real values
-ubuntu/lib/host.sh                        sourced loader
+.env                 local, gitignored, real values
+.env.example         tracked; the contract, placeholders only
+ubuntu/lib/host.sh   sourced loader
 ```
 
 `HOST_NAME`, `LOGIN_USER`, `TIMEZONE`, `LAN_SUBNET`, `LAN_ROUTER_IP`, `LAN_SERVER_IP`,
@@ -168,14 +169,15 @@ The home server runs Ubuntu and shares the same dotfiles. The split is a rule, n
 
 `ubuntu/` holds the parts that only make sense on Linux:
 
-| Path                  | What it does                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| `apt/packages.sh`     | the apt manifest, idempotent                                                        |
-| `setup/bootstrap.sh`  | fresh box: apt, `./install`, hostname, sshd, keyboard                               |
-| `setup.sh`            | the platform stage: host values and the daily history expiry                        |
-| `setup/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment |
-| `setup/docker-dns.sh` | points Docker at the router's DNS, recreates Dokku apps                             |
-| `setup/install/`      | partitioning, LUKS, chroot, debloat and tuning                                      |
+| Path                         | What it does                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| `apt/packages.sh`            | the apt manifest, idempotent                                                        |
+| `setup/bootstrap.sh`         | fresh box: apt, `./install`, hostname, sshd, keyboard                               |
+| `setup.sh`                   | the platform stage: host values and the daily history expiry                        |
+| `setup/router/push-key.sh`   | installs this machine's public key on the router, dropbear's way                    |
+| `setup/router/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment |
+| `setup/docker-dns.sh`        | points Docker at the router's DNS, recreates Dokku apps                             |
+| `setup/install/`             | partitioning, LUKS, chroot, debloat and tuning                                      |
 
 Dokku, the deployed apps and the running history of the box are not here; those live in a
 private homelab repo that consumes this one.
