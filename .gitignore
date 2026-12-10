@@ -13,5 +13,5 @@ venv/
 ._*
 
 # Machine values. The tracked example is the contract; the real file is local.
-ubuntu/hosts/*.sh
-!ubuntu/hosts/*.example.sh
+.env
+!.env.example

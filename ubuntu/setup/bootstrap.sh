@@ -5,7 +5,7 @@
 #
 #   1. apt packages      ubuntu/apt/packages.sh
 #   2. dotfiles + brew   ../install (packages, tools, links, platform, shell)
-#   3. machine identity  hostname, timezone, from ubuntu/hosts/<host>.sh
+#   3. machine identity  hostname, timezone, from .env at the repo root
 #   4. sshd               key-only auth, no root login
 #   5. keyboard           Swedish Dvorak, TTY and desktop
 #

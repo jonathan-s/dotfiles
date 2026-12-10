@@ -4,21 +4,22 @@
 #   repo=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 #   . "$repo/ubuntu/lib/host.sh"
 #
-# The filename is fixed on purpose: ubuntu/hosts/host.sh is the one place values
-# live, on every machine. It is gitignored because this repo is public, and
-# ubuntu/hosts/host.example.sh is the tracked contract to copy. Deriving the
-# name from the hostname was clever at the cost of being obvious.
+# The filename is fixed on purpose: .env at the repo root is the one place
+# values live, on every machine. It is gitignored because this repo is public,
+# and .env.example is the tracked contract to copy. Deriving the name from the
+# hostname was clever at the cost of being obvious, and per-machine files in
+# ubuntu/hosts/ made every script spell out which one it meant.
 #
 # Every address, domain and account name a script needs comes from that file, so
 # no script in this repo carries one.
 
 : "${repo:?ubuntu/lib/host.sh: set \$repo to the dotfiles checkout first}"
 
-host_file="$repo/ubuntu/hosts/host.sh"
+host_file="$repo/.env"
 
 if [ ! -r "$host_file" ]; then
 	echo "host: missing $host_file" >&2
-	echo "host: cp ubuntu/hosts/host.example.sh ubuntu/hosts/host.sh and fill it in" >&2
+	echo "host: cp .env.example .env and fill it in" >&2
 	return 1
 fi
 

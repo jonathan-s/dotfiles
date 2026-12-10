@@ -8,7 +8,7 @@
 #
 #   sudo bash ubuntu/setup/docker-dns.sh
 #
-# Values come from ubuntu/hosts/<host>.sh via ubuntu/lib/host.sh (gitignored),
+# Values come from .env at the repo root via ubuntu/lib/host.sh (gitignored),
 # because this repository is public:
 #
 #   repo=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)

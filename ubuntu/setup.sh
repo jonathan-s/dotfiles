@@ -25,7 +25,7 @@ for arg in "$@"; do
 		--quiet) mode=quiet ;;
 		--list)
 			cat <<'EOF'
-host-values   ubuntu/hosts/host.sh has no placeholders left
+host-values   .env at the repo root has no placeholders left
 crontab       @daily bin/expire-history.sh for the login user
 apt-auto      the distribution's daily unattended upgrades are switched on
 EOF
