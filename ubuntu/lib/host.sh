@@ -39,7 +39,8 @@ host_placeholder() {
 # Report every value that is still a placeholder. Used by ./install --check.
 host_check() {
 	missing=
-	for var in HOST_NAME LOGIN_USER TIMEZONE LAN_SUBNET LAN_ROUTER_IP LAN_SERVER_IP LAN_DOMAIN PUBLIC_DOMAIN ACME_EMAIL; do
+	for var in HOST_NAME LOGIN_USER TIMEZONE LAN_SUBNET LAN_ROUTER_IP ROUTER_IP \
+		LAN_SERVER_IP LAN_DOMAIN PUBLIC_DOMAIN ACME_EMAIL; do
 		value=
 		eval "value=\${$var-}"
 		host_placeholder "$value" && missing="$missing $var"
