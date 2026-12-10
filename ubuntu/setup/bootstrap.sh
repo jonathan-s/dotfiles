@@ -11,6 +11,7 @@
 #
 # Deliberately not included:
 #   - the router's wildcard DNS — run ubuntu/setup/router/router-dns.sh on the router
+#   - the router's ssh key      — run ubuntu/setup/router/push-key.sh from here
 #   - docker's DNS             — run ubuntu/setup/docker-dns.sh after docker
 #   - dokku, apps and the operating history — those live in the homelab repo
 #
@@ -132,7 +133,8 @@ ok "keyboard layout set."
 section "done"
 echo
 info "Next steps:"
-echo "  - router wildcard DNS:  on the router, with LAN_* from ubuntu/hosts/host.sh"
+echo "  - router ssh key:       sh $repo/ubuntu/setup/router/push-key.sh"
+echo "  - router wildcard DNS:  on the router, with LAN_* from .env"
 echo "  - docker DNS:           sudo bash $repo/ubuntu/setup/docker-dns.sh"
 echo "  - dokku and the apps:   homelab/setup/setup-dokku.sh"
 echo "  - verify the machine:   $repo/bootstrap --report"
