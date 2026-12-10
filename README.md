@@ -31,17 +31,16 @@ contains no address, account name or credential of mine — see [host values](#h
 
 ## What is in here
 
-| Path              | What it does                                                                        |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| `home/`           | every file that belongs in `$HOME` on any platform, symlinked by `bootstrap`        |
-| `macos/`          | macOS only: `home/` overlay, preference modules, per-host values, assets, repairs   |
-| `ubuntu/`         | Ubuntu only: `home/` overlay, apt manifest, setup scripts, host values, install kit |
-| `brew/`           | `Brewfile` tiers: minimal for every machine, `.dev` and `.macos`, `.linux`          |
-| `bin/bundle`      | runs `brew bundle` over the tiers for this platform                                 |
-| `bootstrap`       | links `home/` then the platform overlay, prunes dead links, reports drift           |
-| `install`         | cold-start orchestrator: preflight, packages, tools, links, platform, login shell   |
-| `.githooks/`      | pre-commit guard against committing credentials                                     |
-| `.python-version` | Python version the `tools` stage installs                                           |
+| Path                         | What it does                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| `apt/packages.sh`            | the apt manifest, idempotent                                                        |
+| `setup/bootstrap.sh`         | fresh box: apt, `./install`, hostname, sshd, keyboard                               |
+| `setup.sh`                   | the platform stage: host values and the daily history expiry                        |
+| `setup/router/push-key.sh`   | installs this machine's public key on the router, dropbear's way                    |
+| `setup/router/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment |
+| `setup/router/tailscale.sh`  | joins the router to a tailnet and advertises the LAN, via GL.iNet's wrapper         |
+| `setup/docker-dns.sh`        | points Docker at the router's DNS, recreates Dokku apps                             |
+| `setup/install/`             | partitioning, LUKS, chroot, debloat and tuning                                      |
 
 ## Installing a new machine
 
