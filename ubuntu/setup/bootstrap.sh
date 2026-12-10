@@ -10,7 +10,7 @@
 #   5. keyboard           Swedish Dvorak, TTY and desktop
 #
 # Deliberately not included:
-#   - the router's wildcard DNS — run ubuntu/setup/router-dns.sh on the router
+#   - the router's wildcard DNS — run ubuntu/setup/router/router-dns.sh on the router
 #   - docker's DNS             — run ubuntu/setup/docker-dns.sh after docker
 #   - dokku, apps and the operating history — those live in the homelab repo
 #

@@ -6,11 +6,13 @@
 # resolve *.your-domain to the server.
 #
 # The addresses and domains are supplied by the caller, because this file is in
-# a public repository. On the server they come from ubuntu/hosts/<host>.sh,
+# a public repository. On the server they come from .env at the repo root,
 # which is gitignored:
 #
-#   LAN_ROUTER_IP=... LAN_SERVER_IP=... LAN_DOMAIN=... PUBLIC_DOMAIN=... \
-#       sh router-dns.sh
+#   set -a; . .env; set +a
+#   scp router-dns.sh root@$LAN_ROUTER_IP:/tmp/ && \
+#       ssh root@$LAN_ROUTER_IP "LAN_ROUTER_IP=$LAN_ROUTER_IP LAN_SERVER_IP=$LAN_SERVER_IP \
+#           LAN_DOMAIN=$LAN_DOMAIN PUBLIC_DOMAIN=$PUBLIC_DOMAIN sh /tmp/router-dns.sh"
 #
 # Idempotent: safe to re-run, and it leaves unrelated router settings alone.
 # Verified against GL.iNet 4.11 (GL-MT6000): wildcards are added as `address`
