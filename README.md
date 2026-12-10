@@ -127,7 +127,7 @@ there:
 ubuntu/lib/host.sh   sourced loader
 ```
 
-`HOST_NAME`, `LOGIN_USER`, `TIMEZONE`, `LAN_SUBNET`, `LAN_ROUTER_IP`, `LAN_SERVER_IP`,
+`HOST_NAME`, `LOGIN_USER`, `TIMEZONE`, `LAN_SUBNET`, `ROUTER_IP`, `LAN_SERVER_IP`,
 `LAN_DOMAIN`, `PUBLIC_DOMAIN`, `ACME_EMAIL`. Placeholders use documentation ranges
 (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` — RFC 5737) and `example.*` names, so a
 forgotten value is obvious in a diff and `./install --check` fails instead of configuring it.

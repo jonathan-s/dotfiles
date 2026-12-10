@@ -14,7 +14,7 @@
 #     dropbear skip the file silently.
 #
 # ROUTER_IP comes from the environment. .env at the repo root (see .env.example)
-# is sourced when it exists, so its LAN_ROUTER_IP is enough on its own.
+# is sourced when it exists, so the ROUTER_IP in it is enough on its own.
 # ROUTER_USER and SSH_KEY default to root and ~/.ssh/id_ed25519.pub.
 #
 # Idempotent: the key's type and body are compared, so a key already installed
@@ -44,12 +44,12 @@ if [ -r "$repo/.env" ]; then
 	. "$repo/.env"
 fi
 
-ROUTER_IP=${env_router_ip:-${ROUTER_IP:-${LAN_ROUTER_IP:-}}}
+ROUTER_IP=${env_router_ip:-${ROUTER_IP:-}}
 ROUTER_USER=${ROUTER_USER:-root}
 SSH_KEY=${SSH_KEY:-$HOME/.ssh/id_ed25519.pub}
 
 if [ -z "$ROUTER_IP" ]; then
-	echo "push-key: set ROUTER_IP, or LAN_ROUTER_IP in $repo/.env" >&2
+	echo "push-key: no ROUTER_IP in the environment or in $repo/.env" >&2
 	echo "push-key: cp .env.example .env and fill it in, or pass ROUTER_IP=..." >&2
 	exit 1
 fi

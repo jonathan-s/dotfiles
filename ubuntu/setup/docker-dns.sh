@@ -22,7 +22,7 @@ repo=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 # shellcheck source=/dev/null  # gitignored, machine-local
 . "$repo/ubuntu/lib/host.sh"
 
-ROUTER_DNS=$LAN_ROUTER_IP
+ROUTER_DNS=$ROUTER_IP
 FALLBACK_DNS=${FALLBACK_DNS:-8.8.8.8}
 DAEMON_JSON=/etc/docker/daemon.json
 

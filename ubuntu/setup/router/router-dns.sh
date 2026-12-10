@@ -9,9 +9,9 @@
 # a public repository. On the server they come from .env at the repo root,
 # which is gitignored:
 #
-#   set -a; . .env; set +a
-#   scp router-dns.sh root@$LAN_ROUTER_IP:/tmp/ && \
-#       ssh root@$LAN_ROUTER_IP "LAN_ROUTER_IP=$LAN_ROUTER_IP LAN_SERVER_IP=$LAN_SERVER_IP \
+#   . .env
+#   scp router-dns.sh root@$ROUTER_IP:/tmp/ && \
+#       ssh root@$ROUTER_IP "ROUTER_IP=$ROUTER_IP LAN_SERVER_IP=$LAN_SERVER_IP \
 #           LAN_DOMAIN=$LAN_DOMAIN PUBLIC_DOMAIN=$PUBLIC_DOMAIN sh /tmp/router-dns.sh"
 #
 # Idempotent: safe to re-run, and it leaves unrelated router settings alone.
@@ -20,7 +20,7 @@
 
 set -eu
 
-: "${LAN_ROUTER_IP:?set LAN_ROUTER_IP to the router address}"
+: "${ROUTER_IP:?set ROUTER_IP to the router address}"
 : "${LAN_SERVER_IP:?set LAN_SERVER_IP to the server address}"
 : "${LAN_DOMAIN:?set LAN_DOMAIN to the LAN domain, e.g. home.example.lan}"
 : "${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN to the dokku domain}"
@@ -83,8 +83,8 @@ add_list 'dhcp.@dnsmasq[0]' address "/$PUBLIC_DOMAIN/$LAN_SERVER_IP"
 ok "Wildcard entries ensured."
 
 # ─── 3. Advertise the router as DNS to DHCP clients ─────────────────────────
-info "Making LAN DHCP advertise $LAN_ROUTER_IP as DNS (option 6)..."
-add_list 'dhcp.lan' dhcp_option "6,$LAN_ROUTER_IP"
+info "Making LAN DHCP advertise $ROUTER_IP as DNS (option 6)..."
+add_list 'dhcp.lan' dhcp_option "6,$ROUTER_IP"
 ok "DHCP DNS advertisement ensured."
 
 dnsmasq_running() { pgrep -f dnsmasq > /dev/null 2>&1; }
@@ -132,8 +132,8 @@ fi
 # ─── 5. Verify ───────────────────────────────────────────────────────────────
 # Query the router's own address: GL.iNet's dnsmasq runs with bind-dynamic and
 # local-service, so it does not answer on 127.0.0.1 even when it is healthy.
-info "Verifying wildcard DNS via $LAN_ROUTER_IP..."
-LOCAL=$(dig +short "test.$LAN_DOMAIN" "@$LAN_ROUTER_IP" 2> /dev/null | tail -n1)
+info "Verifying wildcard DNS via $ROUTER_IP..."
+LOCAL=$(dig +short "test.$LAN_DOMAIN" "@$ROUTER_IP" 2> /dev/null | tail -n1)
 if [ "$LOCAL" = "$LAN_SERVER_IP" ]; then
 	ok "test.$LAN_DOMAIN → $LOCAL"
 else
@@ -141,11 +141,11 @@ else
 fi
 
 info "Verifying external DNS..."
-EXTERNAL=$(dig +short example.com "@$LAN_ROUTER_IP" 2> /dev/null | tail -n1)
+EXTERNAL=$(dig +short example.com "@$ROUTER_IP" 2> /dev/null | tail -n1)
 if [ -n "$EXTERNAL" ]; then
 	ok "External DNS working (example.com → $EXTERNAL)"
 else
 	warn "External DNS not resolving — check upstream WAN DNS (unrelated to this change)."
 fi
 
-printf '\n%s\n' "Done. Clients pick up $LAN_ROUTER_IP as DNS when their DHCP lease renews."
+printf '\n%s\n' "Done. Clients pick up $ROUTER_IP as DNS when their DHCP lease renews."

@@ -3,8 +3,8 @@
 #
 # Runs ON THE ROUTER, as root, like router-dns.sh:
 #
-#   scp tailscale.sh root@$LAN_ROUTER_IP:/tmp/
-#   ssh -t root@$LAN_ROUTER_IP 'sh /tmp/tailscale.sh'
+#   scp tailscale.sh root@$ROUTER_IP:/tmp/
+#   ssh -t root@$ROUTER_IP 'sh /tmp/tailscale.sh'
 #
 # GL.iNet firmware owns this feature outright. The Web Admin Panel only ever
 # calls /usr/bin/gl_tailscale, which builds the entire

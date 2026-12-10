@@ -136,7 +136,7 @@ echo
 info "Next steps:"
 echo "  - router ssh key:       sh $repo/ubuntu/setup/router/push-key.sh"
 echo "  - router tailscale:     on the router, sh ubuntu/setup/router/tailscale.sh"
-echo "  - router wildcard DNS:  on the router, with LAN_* from .env"
+echo "  - router wildcard DNS:  on the router, with ROUTER_IP and LAN_* from .env"
 echo "  - docker DNS:           sudo bash $repo/ubuntu/setup/docker-dns.sh"
 echo "  - dokku and the apps:   homelab/setup/setup-dokku.sh"
 echo "  - verify the machine:   $repo/bootstrap --report"
