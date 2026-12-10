@@ -10,7 +10,7 @@
 # which is gitignored:
 #
 #   . .env
-#   scp router-dns.sh root@$ROUTER_IP:/tmp/ && \
+#   scp -O router-dns.sh root@$ROUTER_IP:/tmp/ && \   # -O: dropbear has no sftp-server
 #       ssh root@$ROUTER_IP "ROUTER_IP=$ROUTER_IP LAN_SERVER_IP=$LAN_SERVER_IP \
 #           LAN_DOMAIN=$LAN_DOMAIN PUBLIC_DOMAIN=$PUBLIC_DOMAIN sh /tmp/router-dns.sh"
 #

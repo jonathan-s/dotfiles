@@ -3,7 +3,7 @@
 #
 # Runs ON THE ROUTER, as root, like router-dns.sh:
 #
-#   scp tailscale.sh root@$ROUTER_IP:/tmp/
+#   scp -O tailscale.sh root@$ROUTER_IP:/tmp/      # -O: dropbear has no sftp-server
 #   ssh -t root@$ROUTER_IP 'sh /tmp/tailscale.sh'
 #
 # GL.iNet firmware owns this feature outright. The Web Admin Panel only ever
@@ -31,6 +31,7 @@
 #   TS_ADVERTISE_LAN  1 (default): advertise the LAN subnet to the tailnet
 #   TS_ADVERTISE_WAN  0 (default): advertise the WAN subnet
 #   TS_EXIT_NODE      tailnet IP of an exit node to route through
+#   TS_LOGIN_TIMEOUT  seconds to wait for the login link (default 300)
 #
 # Idempotent: an option already at the wanted value is left alone, and a run
 # with nothing to change does not restart the daemon.
@@ -42,7 +43,7 @@ for arg in "$@"; do
 	case $arg in
 		--dry-run) mode=dry-run ;;
 		-h | --help)
-			sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'
+			sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
 			exit 0
 			;;
 		*)
@@ -90,6 +91,7 @@ fi
 ADVERTISE_LAN=${TS_ADVERTISE_LAN:-1}
 ADVERTISE_WAN=${TS_ADVERTISE_WAN:-0}
 EXIT_NODE=${TS_EXIT_NODE:-}
+LOGIN_TIMEOUT=${TS_LOGIN_TIMEOUT:-300}
 
 # apply runs the write it is given, or prints it in a dry run, so the whole
 # option-writing section reads the same either way.
@@ -143,18 +145,35 @@ info "Applying through the GL wrapper (gl_tailscale restart)..."
 /usr/bin/gl_tailscale restart > /dev/null 2>&1 || true
 
 # ─── 3. Log in ───────────────────────────────────────────────────────────────
-# `tailscale status --json` prints one compact JSON line, so a sed with a
-# non-greedy field is enough and this needs no jsonfilter.
-ts_json() { timeout 10 tailscale status --json 2> /dev/null || true; }
-json_string() { # field
-	ts_json | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n1
+# `tailscale status --json` is pretty-printed, so nothing line-based can read
+# it reliably. GL firmware ships jsonfilter and its own scripts already depend
+# on it. Routes come from `debug prefs`, which is the settings the wrapper
+# actually wrote rather than what this run hoped it would write.
+json_field() { # field
+	timeout 10 tailscale status --json 2> /dev/null |
+		jsonfilter -e "@.$1" 2> /dev/null || true
 }
-json_routes() {
-	ts_json | sed -n 's/.*"PrimaryRoutes":\[\([^]]*\)\].*/\1/p' |
-		tr ',' '\n' | sed 's/"//g' | sed '/^$/d'
+advertised_routes() {
+	timeout 10 tailscale debug prefs 2> /dev/null |
+		jsonfilter -e '@.AdvertiseRoutes[*]' 2> /dev/null || true
+}
+approved_routes() {
+	timeout 10 tailscale status --json 2> /dev/null |
+		jsonfilter -e '@.Self.PrimaryRoutes[*]' 2> /dev/null || true
+}
+# The daemon, not the CLI, is what finishes a login: it polls the control
+# server by itself once the link is opened.
+wait_for_running() { # seconds
+	waited=0
+	while [ "$waited" -lt "$1" ]; do
+		[ "$(json_field BackendState)" = Running ] && return 0
+		sleep 5
+		waited=$((waited + 5))
+	done
+	return 1
 }
 
-state=$(json_string BackendState)
+state=$(json_field BackendState)
 if [ "$state" = Running ]; then
 	ok "daemon running and logged in."
 else
@@ -174,23 +193,41 @@ else
 		key=$TS_AUTHKEY
 	fi
 
+	# `login`, not `up`: since the settings model of 1.6x, `up` refuses to run
+	# unless every non-default flag is restated ("changing settings via
+	# 'tailscale up' requires mentioning all non-default flags"), and
+	# restating the wrapper's computed flag set from here would be a second
+	# source of truth for the routes. `login` only touches the account.
 	if [ -n "$key" ]; then
 		info "Logging in with the auth key..."
-		# No --reset: the wrapper's address and route flags must stay as it
-		# set them, and `up` only touches the flags it is given.
-		tailscale up --auth-key="$key" --timeout=90s || warn "login did not complete."
+		tailscale login --auth-key="$key" --timeout="${LOGIN_TIMEOUT}s" || true
 	else
-		info "Logging in interactively — open the URL below within 90s:"
-		tailscale up --timeout=90s || warn "login did not complete."
+		# 1.92.5 prints the link and then its own wait dies early with
+		# "context deadline exceeded" while the daemon keeps polling, so take
+		# the link from its output and wait on the daemon below instead.
+		link=$(tailscale login --timeout=5s 2>&1 |
+			sed -n 's/^[[:space:]]*\(https:[^[:space:]]*\)$/\1/p' | head -n1)
+		if [ -n "$link" ]; then
+			info "Open this link within ${LOGIN_TIMEOUT}s:"
+			printf '\n\t%s\n' "$link"
+		else
+			warn "No login link printed; tailscale status shows one too."
+		fi
+	fi
+
+	if wait_for_running "$LOGIN_TIMEOUT"; then
+		ok "logged in."
+	else
+		warn "Still not Running after ${LOGIN_TIMEOUT}s."
 	fi
 
 	# Re-apply so the wrapper's view (routes, masquerading, MagicDNS) is the
-	# last thing that wrote, not our bare `up`.
+	# last thing that wrote, not our bare login.
 	/usr/bin/gl_tailscale restart > /dev/null 2>&1 || true
 fi
 
 # ─── 4. Verify ───────────────────────────────────────────────────────────────
-state=$(json_string BackendState)
+state=$(json_field BackendState)
 if [ "$state" = Running ]; then
 	ok "BackendState: Running"
 else
@@ -204,12 +241,17 @@ else
 	warn "No tailnet address yet."
 fi
 
-routes=$(json_routes)
+routes=$(advertised_routes)
 if [ -n "$routes" ]; then
 	info "Advertised routes:"
 	printf '  %s\n' "$routes"
-	printf '%s\n' "  Approve them once, or they stay inactive:" \
-		"  https://login.tailscale.com/admin/machines -> this router -> Edit route settings"
+	# PrimaryRoutes is what the tailnet has actually accepted; it stays empty
+	# until someone ticks the route in the admin console.
+	if [ -z "$(approved_routes)" ]; then
+		warn "Not approved yet, so no tailnet device can reach these subnets."
+		warn "Approve once: https://login.tailscale.com/admin/machines -> this router"
+		warn "              -> Edit route settings -> tick the subnet"
+	fi
 fi
 
 # ─── 5. What is left ─────────────────────────────────────────────────────────
@@ -217,8 +259,10 @@ printf '\n%s\n' "Done. The setting lives in /etc/config/tailscale, so it survive
 printf '%s\n' "re-run this script after a factory reset instead of clicking through the panel."
 printf '%s\n' ""
 printf '%s\n' "Two things worth knowing:"
-printf '%s\n' "  - GL.iNet's wrapper also points a MagicDNS forward and the dnsmasq search"
-printf '%s\n' "    domain at the tailnet. If router-dns.sh's wildcard domain stops resolving,"
-printf '%s\n' "    check uci show dhcp | grep domain."
+printf '%s\n' "  - The wrapper sets dhcp.@dnsmasq[0].domain to the tailnet's MagicDNS suffix"
+printf '%s\n' "    and adds server=/ts.net/100.100.100.100 to /etc/dnsmasq.conf. router-dns.sh's"
+printf '%s\n' "    'address=/domain/ip' wildcards are untouched, so *.domain still resolves,"
+printf '%s\n' "    but a bare hostname no longer searches that domain. Setting the domain back"
+printf '%s\n' "    holds until the next wrapper apply, which sets it again."
 printf '%s\n' "  - GL.iNet says not to run Tailscale alongside the OpenVPN client, the"
 printf '%s\n' "    WireGuard client, GoodCloud site-to-site, ZeroTier or AstroWarp."
