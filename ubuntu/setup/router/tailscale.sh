@@ -264,5 +264,8 @@ printf '%s\n' "    and adds server=/ts.net/100.100.100.100 to /etc/dnsmasq.conf.
 printf '%s\n' "    'address=/domain/ip' wildcards are untouched, so *.domain still resolves,"
 printf '%s\n' "    but a bare hostname no longer searches that domain. Setting the domain back"
 printf '%s\n' "    holds until the next wrapper apply, which sets it again."
+printf '%s\n' "  - LAN names stay LAN-only until dnsmasq drops local-service:"
+printf '%s\n' "    router-dns.sh with ROUTER_DNS_TAILNET=1, or uci set"
+printf '%s\n' "    dhcp.@dnsmasq[0].localservice=0 plus a dnsmasq restart."
 printf '%s\n' "  - GL.iNet says not to run Tailscale alongside the OpenVPN client, the"
 printf '%s\n' "    WireGuard client, GoodCloud site-to-site, ZeroTier or AstroWarp."

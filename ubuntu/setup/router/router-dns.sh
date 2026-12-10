@@ -10,9 +10,12 @@
 # which is gitignored:
 #
 #   . .env
-#   scp -O router-dns.sh root@$ROUTER_IP:/tmp/ && \   # -O: dropbear has no sftp-server
+#   scp -O router-dns.sh root@$ROUTER_IP:/tmp/ && \      # -O: no sftp-server
 #       ssh root@$ROUTER_IP "ROUTER_IP=$ROUTER_IP LAN_SERVER_IP=$LAN_SERVER_IP \
 #           LAN_DOMAIN=$LAN_DOMAIN PUBLIC_DOMAIN=$PUBLIC_DOMAIN sh /tmp/router-dns.sh"
+#
+# Add ROUTER_DNS_TAILNET=1 to the remote command to let dnsmasq answer queries
+# arriving over Tailscale too (step 4).
 #
 # Idempotent: safe to re-run, and it leaves unrelated router settings alone.
 # Verified against GL.iNet 4.11 (GL-MT6000): wildcards are added as `address`
@@ -110,7 +113,32 @@ rollback() { # reason
 	exit 1
 }
 
-# ─── 4. Backup, commit and restart ───────────────────────────────────────────
+# ─── 4. Serve the same names to the tailnet ─────────────────────────────────
+# dnsmasq runs with `local-service` (localservice='1'), which answers only
+# hosts on a directly attached subnet. tailscale0 is a /32, so a peer's 100.x
+# source is never on it and its queries are refused: the wildcards above then
+# resolve on the LAN and nowhere else, which looks like "Tailscale DNS is
+# broken" from a laptop.
+#
+# Dropping local-service does not make this an open resolver — the wan zone is
+# input DROP, so nothing from the internet arrives — and the wildcards stay
+# private. What does change: guest and IoT clients can resolve LAN names as
+# well (they still cannot route to them).
+#
+# Opt-in, because it changes who the resolver answers:
+#   ROUTER_DNS_TAILNET=1 sh router-dns.sh
+if [ "$(uci -q get dhcp.@dnsmasq[0].localservice || echo 0)" = 1 ]; then
+	if [ "${ROUTER_DNS_TAILNET:-0}" = 1 ]; then
+		info "Letting dnsmasq answer tailnet clients (localservice off)..."
+		uci set dhcp.@dnsmasq[0].localservice=0
+		ok "dnsmasq will answer queries that arrive over the tailnet."
+	else
+		warn "localservice=1: these names resolve on the LAN only."
+		warn "For the tailnet, re-run with ROUTER_DNS_TAILNET=1 (safe: wan input is DROP)."
+	fi
+fi
+
+# ─── 5. Backup, commit and restart ───────────────────────────────────────────
 DHCP_BACKUP=
 if [ -f /etc/config/dhcp ]; then
 	DHCP_BACKUP=/tmp/dhcp.pre-router-dns.$$
@@ -129,7 +157,7 @@ else
 	rollback "dnsmasq is not running after the restart."
 fi
 
-# ─── 5. Verify ───────────────────────────────────────────────────────────────
+# ─── 6. Verify ───────────────────────────────────────────────────────────────
 # Query the router's own address: GL.iNet's dnsmasq runs with bind-dynamic and
 # local-service, so it does not answer on 127.0.0.1 even when it is healthy.
 info "Verifying wildcard DNS via $ROUTER_IP..."
