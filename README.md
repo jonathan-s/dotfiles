@@ -31,16 +31,18 @@ contains no address, account name or credential of mine — see [host values](#h
 
 ## What is in here
 
-| Path                         | What it does                                                                        |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| `apt/packages.sh`            | the apt manifest, idempotent                                                        |
-| `setup/bootstrap.sh`         | fresh box: apt, `./install`, hostname, sshd, keyboard                               |
-| `setup.sh`                   | the platform stage: host values and the daily history expiry                        |
-| `setup/router/push-key.sh`   | installs this machine's public key on the router, dropbear's way                    |
-| `setup/router/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment |
-| `setup/router/tailscale.sh`  | joins the router to a tailnet and advertises the LAN, via GL.iNet's wrapper         |
-| `setup/docker-dns.sh`        | points Docker at the router's DNS, recreates Dokku apps                             |
-| `setup/install/`             | partitioning, LUKS, chroot, debloat and tuning                                      |
+| Path                         | What it does                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `apt/packages.sh`            | the apt manifest, idempotent                                                         |
+| `setup/bootstrap.sh`         | fresh box: apt, `./install`, hostname, hardening, keyboard                           |
+| `setup/hardening.sh`         | copies `etc/` into `/etc`; sets up ufw, ufw-docker and fail2ban; root-only           |
+| `etc/`                       | config files copied into `/etc`: sshd drop-in, jail.local, journald and apt drop-ins |
+| `setup.sh`                   | the platform stage: host values, history expiry, daily upgrades, hardening summary   |
+| `setup/router/push-key.sh`   | installs this machine's public key on the router, dropbear's way                     |
+| `setup/router/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment  |
+| `setup/router/tailscale.sh`  | joins the router to a tailnet and advertises the LAN, via GL.iNet's wrapper          |
+| `setup/docker-dns.sh`        | points Docker at the router's DNS, recreates Dokku apps                              |
+| `setup/install/`             | partitioning, LUKS, chroot, debloat and tuning                                       |
 
 ## Installing a new machine
 
@@ -97,7 +99,7 @@ Narrower checks exist too:
 ./bootstrap --verify      # link health only
 ./install --check         # packages, tools, links, platform settings and login shell
 ./macos/defaults.sh --check   # macOS preferences only
-./ubuntu/setup.sh --check     # Ubuntu host values and crontab only
+./ubuntu/setup.sh --check     # Ubuntu host values, crontab, daily upgrades and hardening summary
 ```
 
 ## How the pieces fit
@@ -180,6 +182,17 @@ The home server runs Ubuntu and shares the same dotfiles. The split is a rule, n
 
 Dokku, the deployed apps and the running history of the box are not here; those live in a
 private homelab repo that consumes this one.
+
+`sudo bash ubuntu/setup/hardening.sh` applies the host hardening. Its config files live under
+`ubuntu/etc/`, mirroring `/etc`: the `sshd` drop-in (`10-hardening.conf`), `jail.local`, the
+persistent journal drop-in and the unattended-upgrades origins. The script copies them into
+`/etc/`, filling in `LOGIN_USER` from `.env` and discovering the Docker and Tailscale origins
+from the local apt lists. It also sets `ufw` default-deny with the ports the box serves,
+`ufw-docker` for published container ports, and a journal-backed fail2ban `[sshd]` jail. Run it
+with `--check` to report drift or `--dry-run` to see what it would do. `~/bin/security-status`
+prints the read-only view (firewall, bans, effective `sshd` options, pending reboot, last
+unattended-upgrades run, top SSH sources). Both stay host-agnostic: nothing hard-codes a
+network, and the tailnet rules appear only when `tailscale0` exists.
 
 ## Editors
 

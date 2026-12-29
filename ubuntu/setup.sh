@@ -7,9 +7,10 @@
 #   ./ubuntu/setup.sh --list      what this manages
 #
 # Unlike macos/defaults.sh this has no module directory yet: there is no
-# gsettings module and no dconf dump worth tracking, so it manages the two
-# things that are actually true today — the host-values file is complete, and
-# the daily history expiry is installed.
+# gsettings module and no dconf dump worth tracking, so it checks what can be
+# checked without root — host values, the daily history expiry, the
+# distribution's daily upgrades, and a summary of whether hardening is applied.
+# Applying hardening itself needs root and lives in ubuntu/setup/hardening.sh.
 #
 # Anything needing root lives in ubuntu/setup/ (bootstrap.sh) and is never
 # applied implicitly.
@@ -28,6 +29,7 @@ for arg in "$@"; do
 host-values   .env at the repo root has no placeholders left
 crontab       @daily bin/expire-history.sh for the login user
 apt-auto      the distribution's daily unattended upgrades are switched on
+hardening     sshd drop-in, fail2ban, journal, update origins and ufw in place
 EOF
 			exit 0
 			;;
@@ -124,6 +126,29 @@ if [ -z "$apt_auto_off" ]; then
 else
 	echo "apt-auto: switched off:$apt_auto_off" >&2
 	echo "          fix with: sudo dpkg-reconfigure -plow unattended-upgrades" >&2
+	problem
+fi
+
+# ─── hardening summary ───────────────────────────────────────────────────────
+# hardening.sh needs root to apply, but the files it owns are world-readable,
+# so the summary needs no sudo: the four drop-ins exist and ufw is enabled.
+hardening_missing=
+for f in /etc/ssh/sshd_config.d/10-hardening.conf \
+	/etc/fail2ban/jail.local \
+	/etc/systemd/journald.conf.d/50-persistent.conf \
+	/etc/apt/apt.conf.d/51-unattended-upgrades-hardening; do
+	[ -f "$f" ] || hardening_missing="$hardening_missing $f"
+done
+if [ -r /etc/ufw/ufw.conf ] && grep -qx 'ENABLED=yes' /etc/ufw/ufw.conf; then
+	:
+else
+	hardening_missing="$hardening_missing ufw-enabled"
+fi
+if [ -z "$hardening_missing" ]; then
+	[ "$mode" = quiet ] || say "hardening: applied"
+else
+	echo "hardening: not applied:$hardening_missing" >&2
+	echo "          fix with: sudo bash ubuntu/setup/hardening.sh" >&2
 	problem
 fi
 

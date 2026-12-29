@@ -6,7 +6,7 @@
 #   1. apt packages      ubuntu/apt/packages.sh
 #   2. dotfiles + brew   ../install (packages, tools, links, platform, shell)
 #   3. machine identity  hostname, timezone, from .env at the repo root
-#   4. sshd               key-only auth, no root login
+#   4. hardening          sshd drop-in, ufw, fail2ban, journal, updates
 #   5. keyboard           Swedish Dvorak, TTY and desktop
 #
 # Deliberately not included:
@@ -86,35 +86,11 @@ if [ -n "${TIMEZONE:-}" ]; then
 	ok "timezone set to $TIMEZONE."
 fi
 
-# ─── 4. SSH ──────────────────────────────────────────────────────────────────
-section "4. sshd"
-
-SSHD_CONFIG=/etc/ssh/sshd_config
-
-set_sshd_option() { # key value
-	if grep -qE "^#?${1}" "$SSHD_CONFIG"; then
-		sed -i "s/^#*${1}.*/${1} ${2}/" "$SSHD_CONFIG"
-	else
-		echo "${1} ${2}" >> "$SSHD_CONFIG"
-	fi
-}
-
-info "Hardening $SSHD_CONFIG..."
-set_sshd_option PasswordAuthentication no
-set_sshd_option PermitRootLogin no
-ok "sshd_config updated."
-
-AUTHORIZED_KEYS="/home/$LOGIN_USER/.ssh/authorized_keys"
-if sudo -u "$LOGIN_USER" test -s "$AUTHORIZED_KEYS"; then
-	ok "authorized_keys already populated."
-else
-	warn "No $AUTHORIZED_KEYS. Add a key before relying on key-only auth:"
-	warn "  ssh-copy-id $LOGIN_USER@$HOST_NAME.local"
-fi
-
-systemctl enable ssh > /dev/null 2>&1
-systemctl restart ssh
-ok "ssh enabled and restarted."
+# ─── 4. Host hardening ───────────────────────────────────────────────────────
+section "4. host hardening"
+info "Running ubuntu/setup/hardening.sh..."
+bash "$repo/ubuntu/setup/hardening.sh" || warn "hardening.sh reported drift; re-run it to see why."
+ok "host hardening applied."
 
 # ─── 5. Keyboard ─────────────────────────────────────────────────────────────
 section "5. keyboard layout"

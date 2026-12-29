@@ -32,6 +32,9 @@ sudo apt install -y software-properties-common
 # ─── System services ─────────────────────────────────────────────────────────
 # Daemons and anything that binds a privileged port or installs a systemd unit.
 sudo apt install -y openssh-server
+# Firewall and ban engine. nftables is only a recommends of fail2ban, so it is
+# installed explicitly.
+sudo apt install -y ufw nftables fail2ban
 sudo apt install -y dnsmasq
 sudo apt install -y dnsutils
 sudo apt install -y input-remapper
