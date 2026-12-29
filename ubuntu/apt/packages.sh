@@ -41,6 +41,15 @@ sudo apt install -y input-remapper
 sudo apt install -y podman
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
+# tailscale https://pkgs.tailscale.com/stable/#ubuntu-resolute
+# Add Tailscale's GPG key
+sudo mkdir -p --mode=0755 /usr/share/keyrings
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg | sudo tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null
+# Add the tailscale repository
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.tailscale-keyring.list | sudo tee /etc/apt/sources.list.d/tailscale.list
+# Install Tailscale
+sudo apt-get update && sudo apt-get install -y tailscale
+
 # ─── Shell and Python ────────────────────────────────────────────────────────
 # zsh must exist in /etc/shells before it can be anyone's login shell, which is
 # why it is apt and not Homebrew. Python itself is pyenv's job (see ./install),
