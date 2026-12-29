@@ -1,0 +1,24 @@
+# /etc/fail2ban/jail.local — managed by ubuntu/setup/hardening.sh
+# Source: ubuntu/etc/fail2ban/jail.local in the dotfiles repo.
+# One sshd jail, journal-backed. backend and banaction restate what
+# defaults-debian.conf sets on 26.04, so the next release upgrade shows up as a
+# diff against this file instead of a surprise.
+[DEFAULT]
+backend  = systemd
+banaction = nftables[type=multiport]
+banaction_allports = nftables[type=allports]
+
+# Loopback and the tailnet range: a tailnet peer must never be banned.
+ignoreip = 127.0.0.1/8 ::1 100.64.0.0/10
+
+bantime  = 1h
+bantime.increment = true
+bantime.maxtime   = 1w
+findtime = 10m
+maxretry = 5
+
+[sshd]
+enabled  = true
+port     = ssh
+mode     = normal
+maxretry = 4

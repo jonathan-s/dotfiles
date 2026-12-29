@@ -1,0 +1,9 @@
+// /etc/apt/apt.conf.d/51-unattended-upgrades-hardening — managed by ubuntu/setup/hardening.sh
+// Source: ubuntu/etc/apt/apt.conf.d/51-unattended-upgrades-hardening in the dotfiles repo.
+// The -updates pocket plus the third-party repos that ubuntu/apt/packages.sh
+// adds (Docker, Tailscale), read from the local apt lists. Kept in its own file
+// so 50unattended-upgrades stays an untouched conffile.
+Unattended-Upgrade::Allowed-Origins {
+	"${distro_id}:${distro_codename}-updates";
+@THIRD_PARTY_ORIGINS@
+};
