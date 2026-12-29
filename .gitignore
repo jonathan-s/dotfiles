@@ -2,7 +2,7 @@
 
 # Working notes that should not be shared.
 plans/
-
+agents.md
 # Python
 *.pyc
 __pycache__/
