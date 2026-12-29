@@ -92,7 +92,7 @@ preflight() {
 # ──────────────────────────────────────────────
 
 remove_snap() {
-    heading "[1/4] Removing Snap packages and snapd"
+    heading "[1/3] Removing Snap packages and snapd"
 
     log_info "Making sure snapd socket is running (needed for clean removal)..."
     run systemctl start snapd.socket snapd.service 2>/dev/null || true
@@ -156,7 +156,7 @@ EOM'
 # ──────────────────────────────────────────────
 
 remove_apt_bloat() {
-    heading "[2/4] Removing unwanted APT packages"
+    heading "[2/3] Removing unwanted APT packages"
 
     BLOAT_PACKAGES=(
         # Browsers (we'll install alternatives later)
@@ -233,36 +233,11 @@ remove_apt_bloat() {
 }
 
 # ──────────────────────────────────────────────
-# Step 3: Configure GNOME settings
-# ──────────────────────────────────────────────
-
-configure_gnome() {
-    heading "[3/4] Configuring GNOME desktop settings"
-
-    # Disable middle-click paste (common annoyance)
-    run gsettings set org.gnome.desktop.interface gtk-enable-primary-paste false 2>/dev/null || true
-
-    # Show hidden files in file manager by default
-    run gsettings set org.gnome.nautilus.preferences show-hidden-files true 2>/dev/null || true
-
-    # Disable automatic suspend when on AC power
-    run gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing' 2>/dev/null || true
-
-    # Set dark theme (preference)
-    run gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-
-    # Reduce title bar height
-    run gsettings set org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close' 2>/dev/null || true
-
-    log_ok "GNOME settings configured."
-}
-
-# ──────────────────────────────────────────────
-# Step 4: Final cleanup
+# Step 3: Final cleanup
 # ──────────────────────────────────────────────
 
 final_cleanup() {
-    heading "[4/4] Final cleanup"
+    heading "[3/3] Final cleanup"
 
     # Remove orphaned packages
     log_info "Removing orphaned dependencies..."
@@ -300,7 +275,6 @@ print_summary() {
     heading "Summary"
     echo "  Snap:         Removed and pinned"
     echo "  APT bloat:    Purged"
-    echo "  GNOME:        Configured for productivity"
     echo "  Cleanup:      Orphans purged, logs trimmed, cache cleaned"
     echo ""
     echo "  To finish, reboot or re-login:"
@@ -347,7 +321,6 @@ main() {
 
     remove_snap
     remove_apt_bloat
-    configure_gnome
     final_cleanup
     print_summary
 
