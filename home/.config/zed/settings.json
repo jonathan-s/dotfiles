@@ -7,6 +7,31 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "language_models": {
+    "openai_compatible": {
+      "Neuralwatt": {
+        "api_url": "https://api.neuralwatt.com/v1",
+        "available_models": [
+          {
+            "name": "deepseek-v4.1-flash",
+            "max_tokens": 1048560,
+            "max_output_tokens": 32000,
+            "max_completion_tokens": 393216,
+            "reasoning_effort": "high",
+            "capabilities": {
+              "tools": true,
+              "images": true,
+              "parallel_tool_calls": true,
+              "prompt_cache_key": true,
+              "chat_completions": true,
+              "interleaved_reasoning": false,
+              "max_tokens_parameter": true
+            }
+          }
+        ]
+      }
+    }
+  },
   "diff_view_style": "unified",
   "project_panel": {
     "dock": "left"
