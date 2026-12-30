@@ -14,6 +14,7 @@
 #   - the router's tailscale    — run ubuntu/setup/router/tailscale.sh on the router
 #   - the router's wildcard DNS — run ubuntu/setup/router/router-dns.sh on the router
 #   - docker's DNS              — run ubuntu/setup/docker-dns.sh after docker
+#   - the server's dnsmasq      — run ubuntu/setup/host-dnsmasq.sh
 #   - dokku, apps and the operating history — those live in the homelab repo
 #
 # Idempotent: safe to re-run.
@@ -114,5 +115,6 @@ echo "  - router ssh key:       sh $repo/ubuntu/setup/router/push-key.sh"
 echo "  - router tailscale:     on the router, sh ubuntu/setup/router/tailscale.sh"
 echo "  - router wildcard DNS:  on the router, with ROUTER_IP and LAN_* from .env"
 echo "  - docker DNS:           sudo bash $repo/ubuntu/setup/docker-dns.sh"
+echo "  - server dnsmasq:       sudo bash $repo/ubuntu/setup/host-dnsmasq.sh"
 echo "  - dokku and the apps:   homelab/setup/setup-dokku.sh"
 echo "  - verify the machine:   $repo/bootstrap --report"

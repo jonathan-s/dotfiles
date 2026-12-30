@@ -14,20 +14,20 @@ contains no address, account name or credential of mine — see [host values](#h
 ## Contents
 
 - [Jonathan's dotfiles](#jonathans-dotfiles)
-  - [Contents](#contents)
-  - [What is in here](#what-is-in-here)
-  - [Installing a new machine](#installing-a-new-machine)
-  - [Updating](#updating)
-  - [Checking that things are in sync](#checking-that-things-are-in-sync)
-  - [How the pieces fit](#how-the-pieces-fit)
-  - [Host values](#host-values)
-  - [Packages](#packages)
-  - [Ubuntu](#ubuntu)
-  - [Editors](#editors)
-  - [macOS preferences](#macos-preferences)
-  - [Local overrides](#local-overrides)
-  - [Design notes](#design-notes)
-  - [Acknowledgements](#acknowledgements)
+    - [Contents](#contents)
+    - [What is in here](#what-is-in-here)
+    - [Installing a new machine](#installing-a-new-machine)
+    - [Updating](#updating)
+    - [Checking that things are in sync](#checking-that-things-are-in-sync)
+    - [How the pieces fit](#how-the-pieces-fit)
+    - [Host values](#host-values)
+    - [Packages](#packages)
+    - [Ubuntu](#ubuntu)
+    - [Editors](#editors)
+    - [macOS preferences](#macos-preferences)
+    - [Local overrides](#local-overrides)
+    - [Design notes](#design-notes)
+    - [Acknowledgements](#acknowledgements)
 
 ## What is in here
 
@@ -42,6 +42,7 @@ contains no address, account name or credential of mine — see [host values](#h
 | `setup/router/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment  |
 | `setup/router/tailscale.sh`  | joins the router to a tailnet and advertises the LAN, via GL.iNet's wrapper          |
 | `setup/docker-dns.sh`        | points Docker at the router's DNS, recreates Dokku apps                              |
+| `setup/host-dnsmasq.sh`      | wildcard LAN DNS on the server itself; config plus systemd drop-in                   |
 | `setup/install/`             | partitioning, LUKS, chroot, debloat and tuning                                       |
 
 ## Installing a new machine
@@ -178,6 +179,7 @@ The home server runs Ubuntu and shares the same dotfiles. The split is a rule, n
 | `setup/router/push-key.sh`   | installs this machine's public key on the router, dropbear's way                    |
 | `setup/router/router-dns.sh` | wildcard LAN DNS; runs on the OpenWrt router, takes its values from the environment |
 | `setup/docker-dns.sh`        | points Docker at the router's DNS, recreates Dokku apps                             |
+| `setup/host-dnsmasq.sh`      | wildcard LAN DNS on the server itself; config plus systemd drop-in                  |
 | `setup/install/`             | partitioning, LUKS, chroot, debloat and tuning                                      |
 
 Dokku, the deployed apps and the running history of the box are not here; those live in a
